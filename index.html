@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Időjárás a Gyakorló utcában</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gyakorló utca">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b4a8f">
+<link rel="apple-touch-icon" id="icon" href="">
+<style>
+:root{--bg:#e8edf2;--card:#fff;--text:#14202c;--mute:#566577;--line:#d5dde6;--sign:#0b4a8f;--l0:#23874f;--l1:#b78900;--l2:#d46a00;--l3:#c92f2f;--chip:#eef2f6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d131a;--card:#17202a;--text:#e7edf4;--mute:#92a1b3;--line:#283543;--sign:#134f9b;--l0:#4cc27f;--l1:#f0c93a;--l2:#ff9d3a;--l3:#ff6b6b;--chip:#0f1720;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;
+padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+
+.sign{display:flex;align-items:stretch;background:var(--sign);color:#fff;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2px var(--sign);margin:6px 2px 6px;overflow:hidden}
+.sign .name{flex:1;padding:12px 16px;font-size:1.7rem;font-weight:700;letter-spacing:.01em;line-height:1.1}
+.sign .dist{background:#fff;color:var(--sign);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 14px;font-weight:800;font-size:1.25rem;line-height:1}
+.sign .dist small{font-size:.65rem;font-weight:700;margin-top:3px}
+h1{font-size:.95rem;font-weight:600;color:var(--mute);margin:12px 2px 16px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+.card h2{font-size:.95rem;margin:0 0 12px;font-weight:700}
+.now{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.now .big{font-size:3.6rem;font-weight:700;line-height:1;letter-spacing:-.02em}
+.now .ico{font-size:2.6rem}
+.cond{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.grid div{background:var(--chip);border-radius:10px;padding:10px 12px}
+.grid small{display:block;color:var(--mute);font-size:.76rem}
+.grid strong{font-size:1.05rem}
+
+.front .row{display:flex;align-items:center;gap:12px}
+.meter{display:flex;gap:4px;flex:none}
+.meter i{width:12px;height:34px;border-radius:3px;background:var(--line)}
+.front.l0 .meter i:nth-child(-n+1){background:var(--l0)}
+.front.l1 .meter i:nth-child(-n+2){background:var(--l1)}
+.front.l2 .meter i:nth-child(-n+3){background:var(--l2)}
+.front.l3 .meter i{background:var(--l3)}
+.front .label{font-size:1.2rem;font-weight:700}
+.front p{margin:12px 0 0}
+.front .facts{color:var(--mute);font-size:.88rem}
+.note{color:var(--mute);font-size:.82rem;margin:4px 2px}
+.note a{color:inherit}
+
+button{font:inherit;font-weight:600;width:100%;padding:13px;border:0;border-radius:12px;background:var(--sign);color:#fff;cursor:pointer;margin-top:4px}
+button:disabled{opacity:.6}
+button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.err{color:var(--l3);margin:8px 2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="sign" aria-label="Gyakorló utca, Budapest X. kerület">
+    <div class="name">Gyakorló utca</div>
+    <div class="dist">X.<small>ker.</small></div>
+  </div>
+  <h1>Időjárás a Gyakorló utcában · Kőbánya</h1>
+
+  <section class="card" id="nowCard">
+    <h2>Most</h2>
+    <div class="now">
+      <span class="ico" id="ico">…</span>
+      <div><div class="big" id="t">–</div></div>
+    </div>
+    <p class="cond" id="cond">Adatok betöltése…</p>
+    <div class="grid">
+      <div><small>Hőérzet</small><strong id="feels">–</strong></div>
+      <div><small>Szél</small><strong id="wind">–</strong></div>
+      <div><small>Páratartalom</small><strong id="hum">–</strong></div>
+      <div><small>Légnyomás</small><strong id="pres">–</strong></div>
+      <div><small>Csapadék (most)</small><strong id="prec">–</strong></div>
+      <div><small>Mai min / max</small><strong id="mm">–</strong></div>
+    </div>
+  </section>
+
+  <section class="card front l-" id="front">
+    <h2>Fronthatás ma</h2>
+    <div class="row">
+      <div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="label" id="flabel">–</div>
+    </div>
+    <p id="fdetail"></p>
+    <p class="facts" id="ffacts"></p>
+  </section>
+
+  <button id="refresh">Frissítés</button>
+  <div id="err" class="err" role="status"></div>
+  <p class="note" id="stamp"></p>
+  <p class="note">A fronthatás jelzés becslés: a következő 24 óra légnyomás- és hőmérséklet-változásából számolja az oldal, nem hivatalos orvosmeteorológiai előrejelzés. Hivatalos jelzés: <a href="https://www.met.hu" target="_blank" rel="noopener">HungaroMet (met.hu)</a>. Adatforrás: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+</main>
+
+<script>
+(function(){
+  // Kőbánya, Gyakorló utca környéke (közelítő koordináta)
+  var LAT=47.4845, LON=19.1560;
+  var URL="https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m"+
+    "&hourly=surface_pressure,temperature_2m"+
+    "&daily=temperature_2m_max,temperature_2m_min"+
+    "&timezone=Europe%2FBudapest&past_days=1&forecast_days=2&wind_speed_unit=kmh";
+  var KEY="gyakorlo-utca-v1";
+  var $=function(id){return document.getElementById(id)};
+
+  var WMO={0:["Derült","☀️"],1:["Többnyire derült","🌤️"],2:["Változóan felhős","⛅"],3:["Borult","☁️"],
+    45:["Ködös","🌫️"],48:["Zúzmarás köd","🌫️"],51:["Gyenge szitálás","🌦️"],53:["Szitálás","🌦️"],55:["Erős szitálás","🌦️"],
+    56:["Ónos szitálás","🌧️"],57:["Erős ónos szitálás","🌧️"],61:["Gyenge eső","🌧️"],63:["Eső","🌧️"],65:["Erős eső","🌧️"],
+    66:["Ónos eső","🌧️"],67:["Erős ónos eső","🌧️"],71:["Gyenge havazás","🌨️"],73:["Havazás","🌨️"],75:["Erős havazás","❄️"],
+    77:["Hódara","🌨️"],80:["Gyenge zápor","🌦️"],81:["Zápor","🌧️"],82:["Heves zápor","⛈️"],85:["Hózápor","🌨️"],86:["Erős hózápor","🌨️"],
+    95:["Zivatar","⛈️"],96:["Zivatar jégesővel","⛈️"],99:["Erős zivatar jégesővel","⛈️"]};
+  var DIRS=["É","ÉK","K","DK","D","DNy","Ny","ÉNy"];
+  var LEVELS=["Nincs fronthatás","Enyhe fronthatás","Mérsékelt fronthatás","Erős fronthatás"];
+
+  function r1(x){return Math.round(x*10)/10}
+  function fmt(x){return String(r1(x)).replace(".",",")}
+
+  function front(h,i){
+    var a=Math.max(0,i-3), b=Math.min(h.surface_pressure.length-1,i+21);
+    var p=h.surface_pressure, t=h.temperature_2m;
+    var maxD3=0, maxSigned=0;
+    for(var k=a;k+3<=b;k++){
+      var d=p[k+3]-p[k];
+      if(Math.abs(d)>Math.abs(maxD3)){maxD3=d}
+    }
+    var d24=p[b]-p[a], dT=t[b]-t[a];
+    var lvl=0, aD3=Math.abs(maxD3), aD24=Math.abs(d24);
+    if(aD3>=3||aD24>=10)lvl=3;
+    else if(aD3>=2||aD24>=7)lvl=2;
+    else if(aD3>=1||aD24>=4)lvl=1;
+    if(Math.abs(dT)>=8&&lvl<3)lvl++;
+    var falling=d24<-0.5||maxD3<-0.5;
+    var detail;
+    if(lvl===0){
+      detail="A légnyomás és a hőmérséklet a következő órákban nagyjából stabil marad, front miatti panaszra nem kell számítani.";
+    }else{
+      var dir=aD24>=aD3*2||aD24>=4?(d24<0?"gyorsan csökkenő":"gyorsan emelkedő"):(maxD3<0?"hirtelen csökkenő":"hirtelen emelkedő");
+      detail="Várható: "+dir+" légnyomás"+(Math.abs(dT)>=6?" és jelentős hőmérséklet-változás":"")+
+        ". Időjárásérzékeny embereknél fejfájás, fáradtság, alvászavar vagy vérnyomás-ingadozás előfordulhat."+
+        (falling&&lvl>=2?" A csökkenő légnyomás gyakran hidegfront vagy ciklon közeledését jelzi.":"");
+    }
+    var facts="24 órás légnyomás-változás: "+(d24>0?"+":"")+fmt(d24)+" hPa · legnagyobb 3 órás: "+(maxD3>0?"+":"")+fmt(maxD3)+" hPa · hőmérséklet: "+(dT>0?"+":"")+fmt(dT)+" °C";
+    return {lvl:lvl,detail:detail,facts:facts};
+  }
+
+  function render(d,stamp){
+    var c=d.current, h=d.hourly, dy=d.daily;
+    var w=WMO[c.weather_code]||["Ismeretlen","❔"];
+    $("ico").textContent=w[1];
+    $("t").textContent=fmt(c.temperature_2m)+"°";
+    $("cond").textContent=w[0];
+    $("feels").textContent=fmt(c.apparent_temperature)+"°C";
+    var dir=DIRS[Math.round(c.wind_direction_10m/45)%8];
+    $("wind").textContent=Math.round(c.wind_speed_10m)+" km/h "+dir;
+    $("hum").textContent=Math.round(c.relative_humidity_2m)+"%";
+    $("pres").textContent=Math.round(c.surface_pressure)+" hPa";
+    $("prec").textContent=fmt(c.precipitation)+" mm";
+    // a "daily" tömb 0. eleme a tegnapi nap (past_days=1), az 1. a mai
+    $("mm").textContent=Math.round(dy.temperature_2m_min[1])+"° / "+Math.round(dy.temperature_2m_max[1])+"°";
+
+    var hourKey=c.time.slice(0,13)+":00";
+    var i=h.time.indexOf(hourKey);
+    if(i<3)i=Math.max(3,h.time.length>0?24:0);
+    var f=front(h,i);
+    $("front").className="card front l"+f.lvl;
+    $("flabel").textContent=LEVELS[f.lvl];
+    $("fdetail").textContent=f.detail;
+    $("ffacts").textContent=f.facts;
+    $("stamp").textContent="Frissítve: "+stamp;
+  }
+
+  function stampNow(){
+    return new Date().toLocaleString("hu-HU",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+
+  function load(){
+    var btn=$("refresh");btn.disabled=true;$("err").textContent="";
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var to=setTimeout(function(){if(ctl)ctl.abort()},15000);
+    fetch(URL,ctl?{signal:ctl.signal}:{}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(d){
+      var s=stampNow();
+      render(d,s);
+      try{localStorage.setItem(KEY,JSON.stringify({d:d,s:s}))}catch(e){}
+    }).catch(function(){
+      $("err").textContent="Nem sikerült frissíteni az adatokat. Ellenőrizd a kapcsolatot, és próbáld újra."+
+        ($("stamp").textContent?" Az utoljára mentett adatok láthatók.":"");
+    }).then(function(){clearTimeout(to);btn.disabled=false});
+  }
+
+  // Főképernyő-ikon rajzolása (iPhone "Hozzáadás a főképernyőhöz")
+  try{
+    var cv=document.createElement("canvas");cv.width=cv.height=180;
+    var g=cv.getContext("2d");
+    g.fillStyle="#0b4a8f";g.fillRect(0,0,180,180);
+    g.strokeStyle="#fff";g.lineWidth=6;g.strokeRect(14,14,152,152);
+    g.fillStyle="#fff";g.font="86px sans-serif";g.textAlign="center";g.textBaseline="middle";
+    g.fillText("⛅",90,92);
+    $("icon").href=cv.toDataURL("image/png");
+  }catch(e){}
+
+  try{
+    var saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved&&saved.d)render(saved.d,saved.s+" (mentett)");
+  }catch(e){}
+
+  $("refresh").addEventListener("click",load);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+  load();
+  setInterval(load,30*60*1000);
+})();
+</script>
+</body>
+</html>
